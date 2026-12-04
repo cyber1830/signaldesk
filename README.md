@@ -10,6 +10,10 @@ npm start
 
 Open http://localhost:3000.
 
+## Deploy to Vercel
+
+Import `https://github.com/cyber1830/signaldesk` in Vercel with the **Other** framework preset. No build command is required: Vercel serves the dashboard from `public/` and exposes `api/usage.ts` at `/api/usage`. The `vercel.json` config includes the usage dataset in the serverless function bundle.
+
 ## What it helps decide
 
 - Which service has the highest error rate and should be investigated first.
