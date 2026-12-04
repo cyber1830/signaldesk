@@ -1,9 +1,11 @@
+import { getServiceTrends } from './trends.js';
+
 const selectElement = (selector) => document.querySelector(selector);
 
 const state = {
   data: [],
   filtered: [],
-  chartMetric: 'requests',
+  chartMetric: 'errors',
 };
 
 function formatNumber(value) {
@@ -118,16 +120,11 @@ function renderMetrics(rows) {
     <article class="metric">
       <div class="metric-heading">
         <span>Error rate</span>
-        <span class="metric-icon ${errorRate > 0.01 ? 'icon-red' : 'icon-green'}">
-          ${errorRate > 0.01 ? '!' : '✓'}
-        </span>
       </div>
       <strong>${formatPercent(errorRate)}</strong>
       <div class="metric-foot">
-        <span class="change-pill ${errorRate > 0.01 ? 'danger' : 'healthy'}">
-          ${totals.errors.toLocaleString()} failures
-        </span>
-        <span>${errorRate > 0.01 ? 'above 1% watch level' : 'within watch level'}</span>
+        <span class="change-pill neutral">${totals.errors.toLocaleString()} failures</span>
+        <span>weighted across selected services</span>
       </div>
     </article>
     <article class="metric">
@@ -143,16 +140,12 @@ function renderMetrics(rows) {
   `;
 }
 
-function getSignal(row) {
-  if (row.errorRate > 0.01) {
-    return { label: 'High errors', isWarning: true };
+function getSignal(service, trendServices) {
+  if (trendServices.has(service)) {
+    return { label: 'Worsening', isWarning: true };
   }
 
-  if (row.latency > 500) {
-    return { label: 'Slow p95', isWarning: true };
-  }
-
-  return { label: 'Within watch', isWarning: false };
+  return { label: 'Stable', isWarning: false };
 }
 
 function renderRows(rows) {
@@ -162,9 +155,15 @@ function renderRows(rows) {
     return;
   }
 
+  const trendServices = new Set(
+    getServiceTrends(state.filtered)
+      .slice(0, 4)
+      .map((trend) => trend.service),
+  );
+
   selectElement('#rows').innerHTML = rows
     .map((row) => {
-      const signal = getSignal(row);
+      const signal = getSignal(row.service, trendServices);
       const initials = row.service
         .split('-')
         .map((part) => part[0])
@@ -203,41 +202,9 @@ function renderRows(rows) {
     .join('');
 }
 
-function calculateWorsening(rows) {
-  const byDate = new Map();
-
-  rows.forEach((row) => {
-    if (!byDate.has(row.date)) {
-      byDate.set(row.date, { requests: 0, errors: 0 });
-    }
-    const day = byDate.get(row.date);
-    day.requests += row.requests;
-    day.errors += row.errors;
-  });
-
-  const days = [...byDate.entries()].sort(([left], [right]) => left.localeCompare(right));
-  if (days.length < 4) {
-    return null;
-  }
-
-  const midpoint = Math.floor(days.length / 2);
-  const averageRate = (slice) =>
-    slice.reduce((total, [, day]) => total + day.errors / Math.max(day.requests, 1), 0) /
-    slice.length;
-  const earlier = averageRate(days.slice(0, midpoint));
-  const later = averageRate(days.slice(midpoint));
-
-  return {
-    earlier,
-    later,
-    change: later - earlier,
-  };
-}
-
-function renderNotice(rows) {
+function renderNotice() {
   const notice = selectElement('#notice');
-  const highestErrorRow = rows[0];
-  const worsening = calculateWorsening(state.filtered);
+  const trends = getServiceTrends(state.filtered);
 
   if (state.filtered.length === 0) {
     notice.className = 'insight no-data';
@@ -254,25 +221,31 @@ function renderNotice(rows) {
 
   notice.className = 'insight';
 
-  if (worsening && worsening.change > 0.001) {
+  if (trends.length > 0) {
+    const trend = trends[0];
+    const latencySummary =
+      trend.baseline.latency == null || trend.recent.latency == null
+        ? 'p95 unavailable'
+        : `p95 ${formatNumber(trend.baseline.latency)} → ${formatNumber(trend.recent.latency)} ms`;
+
     notice.innerHTML = `
       <div class="insight-icon">↗</div>
       <div>
         <span class="insight-label">Alert</span>
-        <strong>Service reliability is trending worse.</strong>
-        <p>Average error rate moved from ${formatPercent(worsening.earlier)} to ${formatPercent(worsening.later)} across this view.</p>
+        <strong>${escapeHtml(trend.service)} is deteriorating.</strong>
+        <p>Error rate ${formatPercent(trend.baseline.errorRate)} → ${formatPercent(trend.recent.errorRate)}; ${latencySummary} (latest ${trend.recent.days} days vs previous ${trend.baseline.days} days).</p>
       </div>
     `;
     return;
   }
 
-  if (highestErrorRow && highestErrorRow.errorRate > 0.01) {
+  const selectedDays = new Set(state.filtered.map((row) => row.date)).size;
+  if (selectedDays <= 5) {
     notice.innerHTML = `
-      <div class="insight-icon">!</div>
+      <div class="insight-icon stable">i</div>
       <div>
-        <span class="insight-label">Morning priority</span>
-        <strong>Start with ${escapeHtml(highestErrorRow.service)}.</strong>
-        <p>It has the highest error rate at ${formatPercent(highestErrorRow.errorRate)}.</p>
+        <span class="insight-label">Trend unavailable</span>
+        <strong>Select more than five days to compare service trends.</strong>
       </div>
     `;
     return;
@@ -282,44 +255,42 @@ function renderNotice(rows) {
     <div class="insight-icon stable">✓</div>
     <div>
       <span class="insight-label">Status</span>
-      <strong>No immediate outlier.</strong>
-      <p>Keep an eye on the highest-error service.</p>
+      <strong>No service is trending worse.</strong>
+      <p>Compared each service’s latest five days with its earlier selected data.</p>
     </div>
   `;
 }
 
-function renderWatchlist(rows) {
-  if (rows.length === 0) {
+function renderWatchlist() {
+  const trends = getServiceTrends(state.filtered).slice(0, 4);
+
+  if (state.filtered.length === 0) {
     selectElement('#watchlist').innerHTML =
       '<div class="empty-watchlist"><strong>No records for this selection</strong><p>Change the dates or filters to see services.</p></div>';
     return;
   }
 
-  const attention = rows
-    .filter((row) => row.errorRate > 0.01 || row.latency > 500)
-    .slice(0, 4);
-
-  if (attention.length === 0) {
+  if (trends.length === 0) {
+    const selectedDays = new Set(state.filtered.map((row) => row.date)).size;
     selectElement('#watchlist').innerHTML =
-      '<div class="empty-watchlist"><span>✓</span><strong>Everything looks stable</strong><p>No service is above the current watch thresholds.</p></div>';
+      `<div class="empty-watchlist"><span>✓</span><strong>${selectedDays <= 5 ? 'Not enough history yet' : 'No service is trending worse'}</strong><p>${selectedDays <= 5 ? 'Select more than five days to compare trends.' : 'Services are ranked by relative change, not fixed latency cutoffs.'}</p></div>`;
     return;
   }
 
-  selectElement('#watchlist').innerHTML = attention
-    .map((row) => {
-      const primaryIssue =
-        row.errorRate > 0.01
-          ? `${formatPercent(row.errorRate)} errors`
-          : `${Math.round(row.latency)} ms p95`;
-
+  selectElement('#watchlist').innerHTML = trends
+    .map((trend) => {
+      const latencyChange = trend.baseline.latency == null || trend.recent.latency == null
+        ? ''
+        : `<small>p95 ${formatNumber(trend.baseline.latency)} → ${formatNumber(trend.recent.latency)} ms</small>`;
       return `
-        <button type="button" class="watch-item" data-service="${escapeHtml(row.service)}">
+        <button type="button" class="watch-item" data-service="${escapeHtml(trend.service)}">
           <span class="watch-dot"></span>
           <span class="watch-copy">
-            <strong>${escapeHtml(row.service)}</strong>
-            <small>${primaryIssue}</small>
+            <strong>${escapeHtml(trend.service)}</strong>
+            <small>Errors ${formatPercent(trend.baseline.errorRate)} → ${formatPercent(trend.recent.errorRate)}</small>
+            ${latencyChange}
           </span>
-          <span class="watch-arrow">›</span>
+          <span class="watch-arrow">${formatRelativeChange(trend.score)}</span>
         </button>
       `;
     })
@@ -332,6 +303,14 @@ function renderWatchlist(rows) {
       selectElement('.table-panel').scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
   });
+}
+
+function formatRelativeChange(value) {
+  if (!Number.isFinite(value)) {
+    return 'New';
+  }
+
+  return `+${Math.round(value * 100)}%`;
 }
 
 function aggregateDaily(rows) {
@@ -425,8 +404,8 @@ function render() {
 
   renderMetrics(rows);
   renderRows(rows);
-  renderNotice(rows);
-  renderWatchlist(rows);
+  renderNotice();
+  renderWatchlist();
   renderChart(state.filtered);
   selectElement('#row-count').textContent = `${rows.length} service(s)`;
 }

@@ -150,7 +150,7 @@
   {"date":"2026-10-19","service":"notifications","region":"ap-south-1","requests":393441,"errors":1198,"p95_ms":57,"cost_usd":34.86},
   {"date":"2026-10-19","service":"reports","region":"eu-west-1","requests":13052,"errors":139,"p95_ms":850,"cost_usd":59.49},
   {"date":"2026-10-19","service":"media-resize","region":"us-east-1","requests":57891,"errors":517,"p95_ms":467,"cost_usd":77.24},
-  {"date":"2026-10-19","service":"Payments-API","region":"ap-south-1","requests":588035,"errors":737,"p95_ms":46,"cost_usd":147.03},
+  {"date":"2026-10-19","service":"web-gateway","region":"ap-south-1","requests":588035,"errors":737,"p95_ms":46,"cost_usd":147.03},
   {"date":"2026-10-19","service":"ledger","region":"ap-south-1","requests":68691,"errors":172,"p95_ms":163,"cost_usd":59.41},
   {"date":"2026-10-20","service":"auth-api","region":"ap-south-1","requests":170418,"errors":420,"p95_ms":87,"cost_usd":38.19},
   {"date":"2026-10-20","service":"payments-api","region":"ap-south-1","requests":87321,"errors":408,"p95_ms":203,"cost_usd":83.17},

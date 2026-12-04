@@ -73,11 +73,11 @@
           <div class="panel-head">
             <div>
               <span class="section-kicker">Daily trend</span>
-              <h2 id="chart-title">Traffic over time</h2>
+              <h2 id="chart-title">Errors over time</h2>
             </div>
             <div class="chart-tabs" role="tablist" aria-label="Chart metric">
-              <button type="button" class="chart-tab active" data-chart="requests" role="tab" aria-selected="true">Requests</button>
-              <button type="button" class="chart-tab" data-chart="errors" role="tab" aria-selected="false">Errors</button>
+              <button type="button" class="chart-tab" data-chart="requests" role="tab" aria-selected="false">Requests</button>
+              <button type="button" class="chart-tab active" data-chart="errors" role="tab" aria-selected="true">Errors</button>
               <button type="button" class="chart-tab" data-chart="cost" role="tab" aria-selected="false">Cost</button>
             </div>
           </div>
@@ -87,8 +87,8 @@
         <section class="panel health-panel">
           <div class="panel-head">
             <div>
-              <span class="section-kicker">Watchlist</span>
-              <h2>Needs attention</h2>
+              <span class="section-kicker">Latest five days vs earlier data</span>
+              <h2>Biggest changes</h2>
             </div>
           </div>
           <div id="watchlist" class="watchlist"></div>
@@ -112,7 +112,7 @@
                 <th>Error rate</th>
                 <th>p95 latency</th>
                 <th>Cost</th>
-                <th>Signal</th>
+                <th>Trend</th>
               </tr>
             </thead>
             <tbody id="rows"></tbody>
@@ -124,6 +124,6 @@
         Invalid costs are excluded from totals · Missing latency is shown as unavailable
       </footer>
     </main>
-    <script src="/app.js"></script>
+    <script type="module" src="/app.js"></script>
   </body>
 </html>

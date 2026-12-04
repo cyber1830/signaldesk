@@ -30,7 +30,8 @@ function send(
 }
 
 function resolvePublicFile(requestUrl: string | undefined): string | null {
-  const fileName = requestUrl === '/' ? 'index.html' : (requestUrl || '').replace(/^\//, '');
+  const pathname = new URL(requestUrl || '/', 'http://localhost').pathname;
+  const fileName = pathname === '/' ? 'index.html' : pathname.replace(/^\//, '');
   const fullPath = path.resolve(PUBLIC_DIR, path.normalize(fileName));
   const publicPrefix = `${path.resolve(PUBLIC_DIR)}${path.sep}`;
 
@@ -42,6 +43,7 @@ function getContentType(filePath: string): string {
     '.html': 'text/html',
     '.js': 'text/javascript',
     '.css': 'text/css',
+    '.svg': 'image/svg+xml',
   };
 
   return contentTypes[path.extname(filePath)] || 'application/octet-stream';
@@ -61,14 +63,20 @@ export const server = http.createServer((request, response) => {
       return;
     }
 
-    send(
-      response,
-      200,
-      fs.readFileSync(filePath),
-      getContentType(filePath),
-    );
+    try {
+      send(response, 200, fs.readFileSync(filePath), getContentType(filePath));
+    } catch (error) {
+      const code = (error as NodeJS.ErrnoException).code;
+      if (code === 'ENOENT' || code === 'EISDIR') {
+        send(response, 404, { error: 'Not found' });
+        return;
+      }
+
+      throw error;
+    }
   } catch (error) {
-    send(response, 500, { error: (error as Error).message });
+    console.error('Request failed:', error);
+    send(response, 500, { error: 'Internal server error' });
   }
 });
 

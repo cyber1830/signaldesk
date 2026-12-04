@@ -605,13 +605,16 @@ input:hover {
 }
 
 .watch-copy small {
-  color: var(--red);
+  color: var(--muted);
   font-size: 0.7rem;
+  line-height: 1.35;
 }
 
 .watch-arrow {
-  color: #8998aa;
-  font-size: 1.2rem;
+  color: var(--red);
+  font-size: 0.72rem;
+  font-weight: 700;
+  white-space: nowrap;
 }
 
 .empty-watchlist {
@@ -879,7 +882,12 @@ footer {
 
   .chart {
     height: 220px;
+    overflow-x: auto;
     padding: 0 8px 8px;
+  }
+
+  .chart svg {
+    min-width: 640px;
   }
 
   .watchlist {

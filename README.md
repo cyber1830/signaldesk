@@ -28,4 +28,4 @@ The source contains 241 rows across 30 dates. Service names are normalized to lo
 
 ## Checks
 
-`npm test` verifies normalized row count, date/service coverage, and missing-latency and invalid-cost handling.
+`npm test` verifies normalized row count, corrected service attribution, date/service coverage, per-service trend ranking, API behavior, unknown paths, and missing-latency and invalid-cost handling.
