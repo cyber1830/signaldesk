@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f5f7fb">
+    <title>SignalDesk | Service health</title>
+    <link rel="stylesheet" href="/styles.css">
+  </head>
+  <body>
+    <nav class="topbar" aria-label="Primary navigation">
+      <a class="brand" href="/" aria-label="SignalDesk home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24">
+            <path d="M3 13h4l2.2-6 4.1 11 2.1-5H21"/>
+          </svg>
+        </span>
+        <span>SignalDesk</span>
+      </a>
+      <span class="topbar-divider" aria-hidden="true"></span>
+      <div class="top-nav">
+        <a class="nav-link active" href="#overview">Overview</a>
+        <a class="nav-link" href="#services">Services</a>
+      </div>
+      <span class="topbar-context">Usage analytics</span>
+    </nav>
+
+    <main id="overview">
+      <header class="page-header">
+        <div>
+          <span class="eyebrow">Service performance</span>
+          <h1>Service health</h1>
+          <p>Request volume, reliability, and spend across your selected dates.</p>
+        </div>
+      </header>
+
+      <section class="toolbar" aria-label="Usage filters">
+        <label class="filter-field">
+          <span>Service</span>
+          <select id="service">
+            <option value="all">All services</option>
+          </select>
+        </label>
+        <label class="filter-field">
+          <span>Region</span>
+          <select id="region">
+            <option value="all">All regions</option>
+          </select>
+        </label>
+        <label class="filter-field date-field">
+          <span>From</span>
+          <input id="date-from" type="date">
+        </label>
+        <label class="filter-field date-field">
+          <span>To</span>
+          <input id="date-to" type="date">
+        </label>
+        <button id="reset" type="button">
+          <svg viewBox="0 0 20 20" aria-hidden="true">
+            <path d="M4 7a6 6 0 1 1 1 7M4 11V7h4"/>
+          </svg>
+          Reset
+        </button>
+      </section>
+
+      <section id="metrics" class="metrics" aria-label="Summary metrics"></section>
+
+      <aside id="notice" class="insight" aria-live="polite"></aside>
+
+      <section class="workspace-grid">
+        <section class="panel chart-panel" id="trends">
+          <div class="panel-head">
+            <div>
+              <span class="section-kicker">Daily trend</span>
+              <h2 id="chart-title">Traffic over time</h2>
+            </div>
+            <div class="chart-tabs" role="tablist" aria-label="Chart metric">
+              <button type="button" class="chart-tab active" data-chart="requests" role="tab" aria-selected="true">Requests</button>
+              <button type="button" class="chart-tab" data-chart="errors" role="tab" aria-selected="false">Errors</button>
+              <button type="button" class="chart-tab" data-chart="cost" role="tab" aria-selected="false">Cost</button>
+            </div>
+          </div>
+          <div id="chart" class="chart" aria-label="Daily usage chart"></div>
+        </section>
+
+        <section class="panel health-panel">
+          <div class="panel-head">
+            <div>
+              <span class="section-kicker">Watchlist</span>
+              <h2>Needs attention</h2>
+            </div>
+          </div>
+          <div id="watchlist" class="watchlist"></div>
+        </section>
+      </section>
+
+      <section class="panel table-panel" id="services">
+        <div class="panel-head">
+          <div>
+            <span class="section-kicker">Service breakdown</span>
+            <h2>Where to look first</h2>
+          </div>
+          <span id="row-count" class="row-count"></span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Service</th>
+                <th>Requests</th>
+                <th>Error rate</th>
+                <th>p95 latency</th>
+                <th>Cost</th>
+                <th>Signal</th>
+              </tr>
+            </thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <footer>
+        Invalid costs are excluded from totals · Missing latency is shown as unavailable
+      </footer>
+    </main>
+    <script src="/app.js"></script>
+  </body>
+</html>
